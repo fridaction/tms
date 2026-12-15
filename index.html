@@ -259,7 +259,9 @@
   .oftenwhy{color:var(--muted);margin:4px 0 10px 0;line-height:1.45}
   .oftenwhy:empty{margin:0}
   .sg.sel{background:var(--navy);color:#fff;border-color:var(--navy)}
-  .focuspick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .llmdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7c5cff;margin-right:5px;vertical-align:middle}
+.llmdot.both{background:#2f9e5e}
+.focuspick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .fchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
     min-width:52px;height:38px;padding:0 8px;border:1.5px solid #cdd7e4;border-radius:9px;
     background:#fff;color:var(--navy);font-weight:800;font-size:12px;line-height:1;cursor:pointer}
@@ -387,7 +389,11 @@
     <div class="hint"><b>Describe what you saw</b> (optional) → tap a suggested OB to jump &amp; mark it.</div>
     <textarea id="obsNote" placeholder="e.g. good raw-data tracking, but slow checklist"></textarea>
     <div class="obsug" id="obSug"></div>
-    <div style="margin-top:6px"><button class="btn ghost sm" onclick="keepNote()">Keep note for the debrief</button></div>
+    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <button class="btn ghost sm" onclick="keepNote()">Keep note for the debrief</button>
+      <button class="btn ghost sm" id="refineBtn" onclick="refineNote()">Refine (any language)</button>
+      <span class="small" id="refineMsg"></span>
+    </div>
     <div id="capMoments" style="margin-top:8px"></div>
     <div id="temBox" style="margin-top:10px"></div>
     <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">
@@ -526,15 +532,22 @@ Object.entries(OBDATA).forEach(([k,[,obs]])=>{if(obs.length)CIDX[k]=String(obs[0
 const OFTEN=[["Rarely",1],["Occasionally",2],["Regularly",3],["Consistently",4],["Always",5]];
 const KW=[["support",["8.4","5.1"]],["assistance",["8.4","5.1"]],["centerline",["4.1","4.5"]],["center line",["4.1","4.5"]],["centre line",["4.1","4.5"]],["aiming point",["4.5","4.1"]],["landing",["4.1","4.5"]],["decrab",["4.1","4.3"]],["trim",["4.6","4.1"]],["windshear",["4.1","4.4","6.6","7.3"]],["wind shear",["4.1","4.4","6.6","7.3"]],["upset",["4.1","4.3","6.3","8.1"]],["stall",["4.1","4.3","7.2"]],["recover",["6.9","4.1"]],["tcas",["6.6","7.3","4.2"]],["resolution advisory",["6.6","7.3"]],["traffic",["7.3","7.1"]],["depress",["1.2","7.5","6.6"]],["oxygen",["1.4","7.5"]],["emergency descent",["6.6","4.4","2.9"]],["fire",["1.2","6.1","6.6"]],["smoke",["1.2","6.6","7.5"]],["divert",["6.5","6.6","7.6"]],["diversion",["6.5","6.6","7.6"]],["fuel",["6.5","7.6","8.2"]],["holding",["3.1","8.2","7.6"]],["lvo",["1.6","3.5","7.4"]],["cat ii",["1.6","3.5","7.4"]],["cat iii",["1.6","3.5","7.4"]],["autoland",["3.5","3.6","4.7"]],["rnp",["3.1","3.4","1.6"]],["minima",["1.6","6.6","7.4"]],["stabilis",["4.4","6.6","7.2"]],["stabiliz",["4.4","6.6","7.2"]],["unstable",["4.4","6.6","5.10"]],["flare",["4.1","4.5"]],["decrab",["4.1","4.3"]],["crosswind",["4.1","4.3"]],["touchdown",["4.1","4.5"]],["go-around",["6.6","4.4"]],["go around",["6.6","4.4"]],["missed approach",["6.6","4.4"]],["rejected",["6.6","1.2"]],["rto",["6.6","1.2"]],["rotation",["4.1","4.5"]],["efato",["6.1","4.1","4.3"]],["engine",["6.1","4.1"]],["failure",["6.1","7.6"]],["single-engine",["4.1","4.3","6.1"]],["asymmetr",["4.1","4.3"]],["rudder",["4.1","4.3"]],["thrust",["4.1","1.2"]],["power setting",["4.1","4.3"]],["checklist",["1.2","8.8"]],["call-out",["2.9","1.3"]],["callout",["2.9","1.3"]],["call out",["2.9","1.3"]],["sop",["1.3","1.2"]],["procedure",["1.2","1.3"]],["flow",["1.2","1.4"]],["ecam",["1.2","1.4"]],["qrh",["1.1","1.2"]],["memory item",["1.2","1.1"]],["mel",["1.1","0.4","6.5"]],["where to find",["1.1","0.5"]],["find the information",["0.5","1.1"]],["locate",["1.1","0.5"]],["source",["0.5"]],["gear",["1.4","1.2"]],["flap",["1.4","1.2"]],["systems",["1.4","1.5","7.1"]],["deviation",["4.2","7.2"]],["altitude",["4.2","7.2","3.2"]],["energy",["7.2","4.2"]],["speed",["7.2","4.2"]],["raw data",["4.3","4.1"]],["raw-data",["4.3","4.1"]],["manual",["4.1","4.3"]],["handling",["4.1","4.5"]],["automation",["3.5","3.6"]],["autopilot",["3.5","3.6"]],["fms",["3.1","1.5"]],["fma",["3.6","4.7","1.5"]],["mode",["3.6","4.7"]],["guidance",["4.6","4.7"]],["brief",["2.3","8.2","7.6"]],["atc",["2.9","2.3","7.3"]],["clearance",["2.9","7.4"]],["readback",["2.9","2.4"]],["phraseolog",["2.9"]],["communicat",["2.3","2.4"]],["confirm",["2.4","8.7"]],["listen",["2.5"]],["question",["2.6"]],["escalat",["2.7"]],["datalink",["2.10"]],["crm",["5.4","5.2"]],["crew",["5.4","5.2"]],["teamwork",["5.2","5.4"]],["leadership",["5.2","5.7"]],["initiative",["5.2","5.7"]],["instruction",["5.9"]],["intervention",["5.10"]],["support to",["8.4","5.1"]],["support the",["8.4","5.1"]],["supporting",["8.4","5.1"]],["supported",["8.4","5.1"]],["offered",["8.4"]],["helped",["8.4"]],["assisted",["8.4"]],["seeks help",["8.6"]],["asked for",["8.6"]],["requested assist",["8.6"]],["accepts",["8.6","5.4"]],["input from",["5.4"]],["inputs from",["5.4"]],["tasksharing",["8.5","8.2"]],["task sharing",["8.5","8.2"]],["task-sharing",["8.5","8.2"]],["decision",["6.6","6.5"]],["decide",["6.6","6.5"]],["option",["6.5"]],["threat",["6.1","7.6"]],["error",["6.1","8.7"]],["adapt",["6.7","6.8"]],["resilien",["6.9"]],["monitor",["7.1","1.5"]],["scan",["7.1","1.5"]],["aware",["7.1","7.3"]],["situational",["7.1","7.3"]],["weather",["7.3","0.3"]],["terrain",["7.3","7.6"]],["runway",["7.3","4.4"]],["contaminat",["7.3","0.1"]],["verify",["8.8","7.4"]],["cross-check",["8.7"]],["crosscheck",["8.7"]],["workload",["8.2","8.1"]],["prioriti",["8.2","8.1"]],["delegat",["8.5"]],["time",["8.3"]],["calm",["8.1"]],["self-control",["8.1"]],["stress",["8.1","8.9"]],["distract",["8.9"]],["interrupt",["8.9"]],["contingency",["7.6"]],["plan",["8.2","7.6","5.3"]],["performance",["0.1","7.4"]],["knowledge",["0.1","0.7"]],["prepared",["0.2","0.7"]],["preparation",["1.2","8.2"]],["taxi",["4.1","7.3"]],["understanding",["0.7","1.7"]],["understood",["0.7","1.7"]],["tracking",["3.4","4.5","4.2"]],["discuss",["5.3","2.3"]],["share the",["5.3","2.3"]],["consideration",["6.5"]],["considers",["6.5"]],["pace",["8.3"]],["awareness",["7.1","7.3"]],["review",["6.7","7.4"]],["calculation",["0.1","7.4"]]];
 
-const APP_VER="mvp16.1";
-const APP_DATE="21/11/2026";
+const APP_VER="mvp17";
+const APP_DATE="14/12/2026";
 /* The "what's new" screen fires on APP_NEWS_VER, not APP_VER, so a fix that
    changes nothing an instructor can see does not interrupt them again. */
-const APP_NEWS_VER="mvp16";
 const APP_NEWS=[
- "<b>Session focus.</b> At setup you can now say which competencies the session sets out to assess. It changes nothing while you capture \u2014 everything is still proposed, and marking an OB outside the focus is kept, because the trainee showed a behaviour. Leaving it empty is a valid answer.",
- "<b>Device.</b> FFS, FTD, APT, classroom or aircraft, as its own field. The same go-around gave manual-flying OBs on 23% of occasions in the full simulator and 0% on the procedure trainer \u2014 what the device can show decides what can be assessed (IATA GM \u00a78.2.3).",
- "<b>Instructor code</b> is tidied as you type and remembers what this device has used. Four people had produced seven spellings, and each one split the data."
+ "<b>Write the note in your own language.</b> The suggestion engine now reads French as well as English — "
+ +"accents, apostrophes and negations included — and it works with no network at all. "
+ +"An instructor asked for this: not everyone finds the English word for a behaviour under time pressure, "
+ +"and the note is where the whole chain starts.",
+ "<b>Refine (any language)</b> under the note sends it as you typed it and merges what comes back. "
+ +"A dot marks a suggestion that came from the refinement rather than from the local vocabulary. "
+ +"Your local suggestions are never replaced, and editing the note drops the refinement.",
+ "Negations are now read in both directions: \"pas de surveillance\" and \"did not anticipate\" are read as "
+ +"below the standard, where before the engine saw the good word inside them and said nothing or said the opposite.",
+ "<b>The report stays in English</b> whatever language you capture in.",
+ "Your note is never rewritten. It stays exactly as you typed it, on the OB and at the debrief."
 ];
 let S=blank();let capOpen=new Set();
 function blank(){return{appVer:APP_VER,icode:"",actuallosByT:{},overallByT:{},pf0:0,trainees:[{id:uid(),name:""},{id:uid(),name:""}],pf:0,evPf:{},reqlos:"Medium",stype:"",date:"",device:"",focus:[],events:[],curEvent:null,curT:0,dbT:0,obs:[],moments:[],tem:[],temOn:true,grades:{},actuallos:"",overall:"",debrief:{dec:{},fac:{},notes:[]},report:{gen:{},final:{},html:{},edited:{},basis:{},labels:"ek"}};}
@@ -762,16 +775,110 @@ function renderEvLib(){
 function libMark(c){capOpen.add(COMPOF[c]);cycleCap(c);renderEvLib();}
 
 KW.push.apply(KW,[["stop","6.6"],["abort","6.6"],["v1","6.6"],["reject","6.6"],["brief","2.3"],["debrief","2.3"],["config","1.2"],["gear","1.2"],["flap","1.2"],["thrust","4.4"],["power","4.4"],["pitch","4.1"],["bank","4.1"],["rudder","4.1"],["trim","4.5"],["asymmetric","4.1"],["drift","4.2"],["track","4.2"],["altitude","7.2"],["level off","7.2"],["stabil","7.2"],["unstable","7.2"],["minima","6.6"],["atc","2.2"],["radio","2.2"],["read back","2.2"],["mayday","2.2"],["pan","2.2"],["fms","3.1"],["mcdu","3.1"],["fma","3.2"],["mode","3.5"],["managed","3.6"],["selected","3.6"],["task shar","5.1"],["support","8.4"],["assist","8.4"],["cross.?check","8.7"],["monitor","8.7"],["terrain","7.3"],["weather","7.3"],["wind","7.3"],["runway","7.3"],["fuel","6.2"],["divert","6.6"],["etops","0.3"],["mel","0.5"],["qrh","1.1"],["memory","1.2"],["status","7.1"]].map(function(p){return [p[0],[p[1]]];}));
+/* Les mots-cles francais, ajoutes a la meme table : une note peut melanger
+   les deux langues sans rien declarer ("bonne gestion ECAM, approche
+   stabilisee"). Les termes techniques anglais du cockpit (ECAM, FMA, TCAS,
+   go-around) sont deja dans la table anglaise et ne sont pas redoubles. */
+KW.push.apply(KW,[["*procedure",["1.2","1.3"]],["*procedures",["1.2","1.3"]],["*checklist",["1.2","8.8"]],["*check.?list",["1.2","8.8"]],["*ecam",["1.2","1.4"]],["*qrh",["1.1","1.2"]],["*panne",["6.1","7.6"]],["*defaillance",["6.1","7.6"]],["*systeme",["1.4","1.5","7.1"]],["*systemes",["1.4","1.5","7.1"]],["*item memoire",["1.2","1.1"]],["*memory item",["1.2","1.1"]],["*manuel",["1.1","0.5"]],["*documentation",["1.1","0.5"]],["*ou trouver",["1.1","0.5"]],["*mel",["1.1","0.4","6.5"]],["*train",["1.4","1.2"]],["*volets",["1.4","1.2"]],["*becs",["1.4","1.2"]],["*config",["1.2"]],["*configuration",["1.2"]],["*annonce",["2.9","1.3"]],["*annonces",["2.9","1.3"]],["*callout",["2.9","1.3"]],["*phraseologie",["2.9"]],["*collationnement",["2.9","2.4"]],["*pilotage",["4.1","4.5"]],["*pilotage manuel",["4.1","4.3"]],["*manuel",["4.1","4.3"]],["*axe",["4.1","4.5"]],["*centerline",["4.1","4.5"]],["*alignement",["4.1","4.5"]],["*atterrissage",["4.1","4.5"]],["*atterrissages",["4.1","4.5"]],["*arrondi",["4.1","4.5"]],["*toucher",["4.1","4.5"]],["*point de visee",["4.5","4.1"]],["*decrabe",["4.1","4.3"]],["*vent de travers",["4.1","4.3"]],["*gouverne",["4.1","4.3"]],["*palonnier",["4.1","4.3"]],["*assiette",["4.1"]],["*inclinaison",["4.1"]],["*compensation",["4.6","4.1"]],["*trim",["4.6","4.1"]],["*poussee",["4.1","1.2"]],["*decollage",["4.1","4.5"]],["*rotation",["4.1","4.5"]],["*moteur",["6.1","4.1"]],["*monomoteur",["4.1","4.3","6.1"]],["*asymetrie",["4.1","4.3"]],["*dissymetrie",["4.1","4.3"]],["*automatisme",["3.5","3.6"]],["*automatismes",["3.5","3.6"]],["*automation",["3.5","3.6"]],["*pilote automatique",["3.5","3.6"]],["*fms",["3.1","1.5"]],["*fma",["3.6","4.7","1.5"]],["*mode",["3.6","4.7"]],["*modes",["3.6","4.7"]],["*guidage",["4.6","4.7"]],["*selection",["3.6","4.7"]],["*altitude",["4.2","7.2","3.2"]],["*vitesse",["7.2","4.2"]],["*energie",["7.2","4.2"]],["*gestion de l.?energie",["7.2","4.2"]],["*ecart",["4.2","7.2"]],["*suivi",["3.4","4.5","4.2"]],["*tenue",["3.4","4.5","4.2"]],["*approche",["3.1","3.4"]],["*approches",["3.1","3.4"]],["*ils",["4.3","4.1"]],["*raw data",["4.3","4.1"]],["*brut",["4.3","4.1"]],["*rnp",["3.1","3.4","1.6"]],["*minima",["1.6","6.6","7.4"]],["*stabilis",["4.4","6.6","7.2"]],["*stabilisee",["4.4","6.6","7.2"]],["*instable",["4.4","6.6","5.10"]],["*remise de gaz",["6.6","4.4"]],["*go.?around",["6.6","4.4"]],["*interruption",["6.6","1.2"]],["*decollage interrompu",["6.6","1.2"]],["*rto",["6.6","1.2"]],["*circuit visuel",["4.1","7.3"]],["*roulage",["4.1","7.3"]],["*taxi",["4.1","7.3"]],["*communication",["2.3","2.4"]],["*briefing",["2.3","8.2","7.6"]],["*brief",["2.3","8.2","7.6"]],["*atc",["2.9","2.3","7.3"]],["*controle",["2.9","2.3","7.3"]],["*clairance",["2.9","7.4"]],["*ecoute",["2.5"]],["*question",["2.6"]],["*questions",["2.6"]],["*confirme",["2.4","8.7"]],["*verbalise",["2.3","2.4"]],["*partage",["5.3","2.3"]],["*equipage",["5.4","5.2"]],["*crm",["5.4","5.2"]],["*cooperation",["5.2","5.4"]],["*leadership",["5.2","5.7"]],["*initiative",["5.2","5.7"]],["*autorite",["5.2","5.7"]],["*delegation",["8.5"]],["*repartition",["8.5","8.2"]],["*repartition des taches",["8.5","8.2"]],["*tache",["8.5","8.2"]],["*taches",["8.5","8.2"]],["*aide",["8.4"]],["*assistance",["8.4","5.1"]],["*soutien",["8.4","5.1"]],["*pm",["8.4","5.1"]],["*intervention",["5.10"]],["*decision",["6.6","6.5"]],["*decisions",["6.6","6.5"]],["*options",["6.5"]],["*option",["6.5"]],["*menace",["6.1","7.6"]],["*menaces",["6.1","7.6"]],["*erreur",["6.1","8.7"]],["*erreurs",["6.1","8.7"]],["*adaptation",["6.7","6.8"]],["*deroutement",["6.5","6.6","7.6"]],["*carburant",["6.5","7.6","8.2"]],["*attente",["3.1","8.2","7.6"]],["*surveillance",["7.1","1.5"]],["*monitoring",["7.1","1.5"]],["*scanning",["7.1","1.5"]],["*scan",["7.1","1.5"]],["*conscience",["7.1","7.3"]],["*situation",["7.1","7.3"]],["*meteo",["7.3","0.3"]],["*terrain",["7.3","7.6"]],["*piste",["7.3","4.4"]],["*trafic",["7.3","7.1"]],["*tcas",["6.6","7.3","4.2"]],["*cisaillement",["4.1","4.4","6.6","7.3"]],["*windshear",["4.1","4.4","6.6","7.3"]],["*anticipation",["7.6","6.5"]],["*charge de travail",["8.2","8.1"]],["*charge",["8.2","8.1"]],["*priorite",["8.2","8.1"]],["*priorites",["8.2","8.1"]],["*priorisation",["8.2","8.1"]],["*temps",["8.3"]],["*rythme",["8.3"]],["*stress",["8.1","8.9"]],["*calme",["8.1"]],["*distraction",["8.9"]],["*interruption de tache",["8.9"]],["*verification",["8.8","7.4"]],["*croisement",["8.7"]],["*cross.?check",["8.7"]],["*connaissance",["0.1","0.7"]],["*connaissances",["0.1","0.7"]],["*limitation",["0.1"]],["*limitations",["0.1"]],["*preparation",["1.2","8.2"]],["*prepare",["0.2","0.7"]],["*performance",["0.1","7.4"]],["*calcul",["0.1","7.4"]],["*calculs",["0.1","7.4"]],["*comprehension",["0.7","1.7"]],["*compris",["0.7","1.7"]]]);
 let SUG=[];
+let SUG_LOCAL=[];
+/* mvp17 — writing the note in the instructor's own language.
+   An instructor said what the pilot data already showed: not everyone finds the
+   English word for a behaviour, and the note is where the whole chain starts.
+   The local vocabulary now reads French as well as English, so capture works
+   with no network at all. "Refine" is the second route: it sends the note as
+   typed to the model behind the collector and merges what comes back. Both
+   sets are kept and both are recorded, so the next sessions can say which one
+   the instructor actually taps — the point of the pilot is to measure, and a
+   feature that only feels better is not yet known to be better. */
+const REFINE={note:"",items:[],busy:false};
+const REFINE_KEY="tms-draft-7Hq2";
+function setRefineMsg(t){const e=document.getElementById("refineMsg");if(e)e.textContent=t||"";}
+function mergeRefine(local,items){
+  const out=local.map(x=>Object.assign({},x)), by={};
+  out.forEach(x=>by[x.code]=x);
+  items.forEach(it=>{
+    if(!it||!it.code||!OBTITLE[it.code])return;
+    const v=(it.val==="+"||it.val==="-"||it.val==="0")?it.val:"";
+    if(by[it.code]){
+      by[it.code].src="both";
+      /* The model may read a sign the vocabulary could not. It may not quietly
+         overturn one the vocabulary did read: that would make the two routes
+         impossible to compare. */
+      if(!by[it.code].v&&v)by[it.code].v=v;
+    }else{
+      const o={code:it.code,v:v,clause:it.clause||"",src:"llm"};
+      out.push(o);by[it.code]=o;
+    }
+  });
+  return out.slice(0,14);
+}
+function refineNote(){
+  const raw=(val("obsNote")||"").trim();
+  if(!raw){setRefineMsg("write the note first");return;}
+  if(REFINE.busy)return;
+  if(!PILOT_ENDPOINT){setRefineMsg("no collector configured");return;}
+  REFINE.busy=true;setRefineMsg("reading\u2026");
+  const btn=document.getElementById("refineBtn");if(btn)btn.disabled=true;
+  const t0=Date.now();
+  const obs=Object.keys(OBTITLE).map(c=>({c:c,t:OBTITLE[c]}));
+  const ctx={sessionType:S.sessionType||"",device:S.device||"",focus:(S.focus||[]).slice(),
+             event:(function(){const e=document.getElementById("curEvent");return e?(e.options[e.selectedIndex]||{}).text||"":"";})()};
+  const localCodes=SUG_LOCAL.map(x=>x.code+(x.v||"?"));
+  const done=function(res,err){
+    REFINE.busy=false;if(btn)btn.disabled=false;
+    const ms=Date.now()-t0;
+    if(err||!res||!res.ok){setRefineMsg(err||(res&&res.error)||"refinement unavailable \u2014 the local suggestions stand");
+      logRefine({note:raw,ms:ms,local:localCodes,llm:[],err:String(err||(res&&res.error)||"?"),ctx:ctx});return;}
+    REFINE.note=raw;REFINE.items=(res.items||[]);
+    logRefine({note:raw,ms:ms,local:localCodes,llm:REFINE.items.map(i=>i.code+(i.val||"?")),model:res.model||"",ctx:ctx});
+    const add=REFINE.items.filter(i=>OBTITLE[i.code]&&localCodes.indexOf(i.code+(i.val||"?"))<0).length;
+    setRefineMsg(add?("+"+add+" from the refinement"):"the refinement agrees with the local reading");
+    suggestOBs();
+  };
+  fetch(PILOT_ENDPOINT,{method:"POST",body:JSON.stringify({action:"refineNote",k:REFINE_KEY,note:raw,obs:obs,ctx:ctx})})
+    .then(r=>r.json()).then(res=>done(res,null)).catch(e=>done(null,"offline \u2014 the local suggestions stand"));
+}
+function logRefine(rec){
+  if(!Array.isArray(S.refineLog))S.refineLog=[];
+  S.refineLog.push(Object.assign({at:new Date().toISOString(),picked:[]},rec));
+  if(S.refineLog.length>80)S.refineLog.shift();
+  save();
+}
 /* One vocabulary of deficiency, used twice: to spot a fault, and to spot a
    fault that has been negated. Keeping them in sync by hand is what let
    "no sign of over controlling" read as a fault. */
-const DEFIC="slow|late|missed|miss|forgot|forget|poor|weak|unstable|rushed|rushing|rush|failed|fail|incorrect|delayed|delay|excessive|lost|lose|omitted|omit|difficult|difficulty|struggled|struggling|struggle|hesitated|hesitation|hesitate|tendency|over.?control\\w*|over.?pitch\\w*|over.?bank\\w*|over.?correct\\w*|irrelevant|unable|insufficient|inconsistent|lack\\w*|below|deviation|deviated|deviating"
- /* The quiet half of the vocabulary: an instructor rarely writes "poor", he
-    writes "should be more highlighted". That is a gap recorded in polite form,
-    and reading it as conformity is how it disappeared. */
- +"|should be|should have|shoud be|could be|could have|needs? to be|needed to be|room for|to be improved|more highlighted|not enough";
+/* --- Deux langues dans un seul moteur ------------------------------------
+   Un instructeur ne trouve pas toujours le mot anglais juste pour decrire un
+   comportement, et le mot approximatif fausse l'observation. Les listes
+   francaises vivent A COTE des anglaises, pas a la place : les notes reelles
+   melangent les deux ("bonne gestion ECAM", "approche stabilisee"), et un
+   selecteur de langue aurait oblige a choisir. L'accentuation est retiree
+   avant comparaison, donc "geree" et "geree" matchent de la meme facon. */
+const DEFIC_EN="slow|late|missed|miss|forgot|forget|poor|weak|unstable|rushed|rushing|rush|failed|fail|incorrect|delayed|delay|excessive|lost|lose|omitted|omit|difficult|difficulty|struggled|struggling|struggle|hesitated|hesitation|hesitate|tendency|over.?control\\w*|over.?pitch\\w*|over.?bank\\w*|over.?correct\\w*|irrelevant|unable|insufficient|inconsistent|lack\\w*|below|deviation|deviated|deviating|should be|should have|shoud be|could be|could have|needs? to be|needed to be|room for|to be improved|more highlighted|not enough";
+const DEFIC_FR="lent\\w*|lenteur|tard\\w*|retard\\w*|oubli\\w*|rate\\w*|manque\\w*|faible\\w*|insuffisan\\w*|instable\\w*|precipit\\w*|hat\\w*|echou\\w*|echec|incorrect\\w*|errone\\w*|excessi\\w*|perdu\\w*|perte|omis\\w*|difficile\\w*|difficulte\\w*|peine|hesit\\w*|tendance a|sur.?control\\w*|sur.?pilot\\w*|sur.?correct\\w*|incapable|inconsistan\\w*|irregulier\\w*|hors.?tolerance|depass\\w*|ecart\\w*|deviation\\w*|devi\\w*|trop (?:tard|tot|vite|haut|bas|fort|lent)|pas assez|devrait|aurait du|a ameliorer|a revoir|peut mieux|insiste pas|non conforme|mal|mauvais\\w*|erreur\\w*|faute\\w*|omission\\w*|absence|non respect\\w*|ne respecte pas|a peine|incomplet\\w*";
+const DEFIC=DEFIC_EN+"|"+DEFIC_FR;
+/* --- Inverters (mvp17) -------------------------------------------------------
+   A deficiency is very often written as a GOOD word with something in front of
+   it that turns it over: "mal priorisée", "poorly managed", "pas assez précis",
+   "n'a pas anticipé", "pas de surveillance". The engine knew only one
+   inversion — negation in front of a FAULT, which states conformity. The other
+   direction was missing, so "Charge de travail mal priorisée" read as
+   conformity (it saw "priorisé") and "n'a pas anticipé" read as EXCELLENCE
+   (it saw "anticipé"). Not a French problem: "did not anticipate" and "no
+   briefing" had the same two readings in English. Both inverters below remove
+   the text they match before the plain tests run, so an inverted positive is
+   scored as a deficiency instead of being declared mixed and abstained on. */
+const DEGR_EN="failed to|fail to|unable to|neglected to|omitted to|poorly|badly|insufficiently|barely|hardly|inconsistently|only partially|partially|not very|not always|not enough|needs? more|lacking in";
+const DEGR_FR="mal|mauvais\\w*|tres peu|un peu peu|assez peu|peu|insuffisamment|pas assez|trop peu|a peine|moyennement|partiellement|incompletement|manque de";
+const DEGR=DEGR_EN+"|"+DEGR_FR;
+/* Les accents sont retires avant toute comparaison : l'instructeur tape vite,
+   "geree" / "geree", "precis" / "precis", et une note ne doit pas rater un OB
+   pour un accent. Appliquee au texte compare seulement, jamais au texte garde :
+   la note revient au debriefing telle qu'il l'a ecrite. */
+function fold(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\u2019/g,"'");}
 function detectValence(t){
+  t=fold(t);
   /* THREE outcomes, not two — the correction that matters.
      An instructor's prose is overwhelmingly the language of CONFORMITY:
      "correctly executed", "to the standard", "as per the FCOM", "without
@@ -790,14 +897,44 @@ function detectValence(t){
      "No sign of over controlling or excessive bank" — and leaving the second
      item outside the negation made the clause read as mixed, so the app
      abstained on a note that was entirely reassuring. */
-  const negd=new RegExp("\\b(?:did ?n.?t|do ?n.?t|does ?n.?t|was ?n.?t|were ?n.?t|is ?n.?t|without|never|no|not)\\s+(?:any\\s+|a\\s+|sign\\s+of\\s+|signs\\s+of\\s+|much\\s+)?(?:"+DEFIC+")(?:\\s+(?:or|nor|and)\\s+(?:any\\s+|a\\s+)?(?:"+DEFIC+"))*","g");
+  const NEG="did ?n.?t|do ?n.?t|does ?n.?t|was ?n.?t|were ?n.?t|is ?n.?t|without|never|no|not|sans|jamais|aucun\\w*|pas de|pas d|ni|n.?a pas|aucune trace de";
+  const negd=new RegExp("\\b(?:"+NEG+")\\s+(?:any\\s+|a\\s+|sign\\s+of\\s+|signs\\s+of\\s+|much\\s+|signe\\s+de\\s+|trace\\s+de\\s+|de\\s+|d.?)?(?:"+DEFIC+")(?:\\s+(?:or|nor|and|ou|ni|et)\\s+(?:any\\s+|a\\s+|de\\s+|d.?)?(?:"+DEFIC+"))*","g");
   const s0=String(t), s1=s0.replace(negd," ");
   const negdHit=(s1!==s0);
   let s=s1;
-  const excel=/\b(very good|very well|excellent|outstanding|exemplary|remarkable|impressive|exceptional|high standard|to a high|particularly|especially good|proactive|anticipat\w*|went beyond|above the standard|flawless|perfectly|seamless)\b/;
-  const conform=/\b(correct|correctly|proper|properly|as standard|to the standard|to standard|as expected|as required|as per|fcom|fctm|sop|applied|conducted|executed|completed|accomplished|done|maintained|calm|timely|in time|time manner|timer manner|stable|adequate|appropriate|appropriately|good|well|solid|clear|smooth|accurate|effective|efficient|prepared|relevant|aware|awareness|structured|protected|prioriti\w*|assist\w*|support|proficien\w*|methodical|thorough|precise)\b/;
+  const EXCEL_S="very good|very well|excellent\\w*|outstanding|exemplary|remarkable|impressive|exceptional|high standard|to a high|particularly|especially good|proactive|anticipat\\w*|went beyond|above the standard|flawless|perfectly|seamless|tres bien|tres bon\\w*|excellent\\w*|remarquable\\w*|exemplaire\\w*|impressionnant\\w*|exceptionnel\\w*|au.?dela|au dessus du standard|proactif\\w*|proactive\\w*|anticip\\w*|parfait\\w*|sans faille|particulierement|notamment bien|tres efficace|tres clair\\w*";
+  const CONF_S="correct|correctly|proper|properly|as standard|to the standard|to standard|as expected|as required|as per|fcom|fctm|sop|applied|conducted|executed|completed|accomplished|done|maintained|calm|timely|in time|time manner|timer manner|stable|adequate|appropriate|appropriately|good|well|solid|clear|smooth|accurate|effective|efficient|prepared|relevant|aware|awareness|structured|protected|prioriti\\w*|assist\\w*|support|proficien\\w*|methodical|thorough|precise|correct\\w*|conforme\\w*|conformement|comme prevu|comme demande|selon|standard|au standard|applique\\w*|appliquee\\w*|execut\\w*|effectue\\w*|realise\\w*|termine\\w*|maintenu\\w*|tenu\\w*|gere\\w*|gestion|calme|posee|a temps|dans les temps|stabilise\\w*|adequat\\w*|approprie\\w*|bon|bonne|bien|solide|clair\\w*|fluide|souple|precis\\w*|efficace\\w*|prepare\\w*|pertinen\\w*|conscien\\w*|structure\\w*|prioris\\w*|assiste\\w*|soutien|methodique|rigoureu\\w*|surveill\\w*|annonce\\w*|respecte\\w*|complet\\w*|identifi\\w*|detect\\w*|verifi\\w*|confirme\\w*|coordonn\\w*|communiqu\\w*|partage\\w*|informe\\w*|brief\\w*|suivi|surveillance|respect";
+  const excel=new RegExp("\\b(?:"+EXCEL_S+")\\b");
+  const conform=new RegExp("\\b(?:"+CONF_S+")\\b");
   const defic=new RegExp("\\b(?:"+DEFIC+"|did ?n.?t|not|too (?:much|many|late|early|fast|slow|high|low))\\b");
-  const e=excel.test(s), c=conform.test(s)||negdHit, d=defic.test(s);
+  /* mvp17 — the two inverters. They run on the string the negated faults have
+     already been taken out of, so "pas de sur-pilotage" (a negated fault, i.e.
+     conformity) is gone before "pas de <positive>" is looked for and cannot be
+     read as a deficiency. Both remove what they match, because leaving the
+     good word in place is exactly what made the clause read as mixed. */
+  const POS=EXCEL_S+"|"+CONF_S;
+  /* "non" belongs to the positive-inverter only. Put in NEG it would make
+     "non conforme" — a fault spelt as a negation — read as conformity. */
+  const NEGP=NEG+"|non|aucune|absence de";
+  /* Nouns of a REQUIRED activity. Negated, they are a deficiency ("no
+     monitoring", "pas de surveillance", "no briefing"). They are deliberately
+     kept out of CONF_S: putting "monitoring" or "scanning" there would make
+     "slow scanning" read as mixed, and that single clause is the most common
+     real finding in the corpus. They inflect the negation only. */
+  const NOUNS="monitoring|monitor|scan|scanning|cross.?check|crosscheck|call ?out\\w*|callout\\w*|announcement\\w*|brief|briefing|verification|anticipation|coordination|communication|preparation|correction|action|surveillance|annonce\\w*|verification|controle|croise|preparation|reaction|coordination";
+  const FILL="(?:any\\s+|a\\s+|the\\s+|much\\s+|de\\s+la\\s+|de\\s+|du\\s+|des\\s+|d.?\\s*|la\\s+|le\\s+|les\\s+|son\\s+|sa\\s+|ses\\s+)?";
+  const degp=new RegExp("\\b(?:"+DEGR+")\\s+"+FILL+"(?:"+POS+")","g");
+  const sA=s.replace(degp," "); const degpHit=(sA!==s);
+  const negp=new RegExp("\\b(?:"+NEGP+")\\s+"+FILL+"(?:"+POS+"|"+NOUNS+")","g");
+  const sB=sA.replace(negp," "); const negpHit=(sB!==sA);
+  /* French wraps its negation around the verb — "ne respecte pas",
+     "n'anticipe pas" — so the positive sits BETWEEN the two halves and no
+     prefix rule can catch it. */
+  const negp2=new RegExp("\\bn(?:e\\s+|.?\\s*)(?:"+POS+"|"+NOUNS+")\\s+(?:pas|plus|jamais|guere)\\b","g");
+  const sC=sB.replace(negp2," "); const negp2Hit=(sC!==sB);
+  s=sC;
+  const inverted=(degpHit||negpHit||negp2Hit);
+  const e=excel.test(s), c=conform.test(s)||negdHit, d=defic.test(s)||inverted;
   if(d&&(e||c)) return "";     // mixed wording: the app does not arbitrate
   if(d) return "-";
   if(e) return "+";
@@ -833,7 +970,7 @@ function segment(sent){
     /* lowercased on purpose: the valence regexes are case-sensitive, and the
        caller segments the note twice — once as typed, once lowercased — then
        pairs the two arrays by index. They must split identically. */
-    const sg=detectValence(p.txt.toLowerCase());
+    const sg=detectValence(fold(p.txt.toLowerCase()));
     if(sg==="-"){ if(buf!==null){out.push(buf);buf=null;bufSign=null;} out.push(p.txt); return; }
     if(buf===null){buf=p.txt;bufSign=sg;}
     else if(bufSign===""||sg===""||bufSign===sg){
@@ -854,21 +991,38 @@ function suggestOBs(){
   const box=document.getElementById("obSug");
   const raw=val("obsNote");
   if(!raw.trim()){box.innerHTML="";SUG=[];return;}
-  const clausesRaw=splitClauses(raw), clausesLc=splitClauses(raw.toLowerCase());
+  const clausesRaw=splitClauses(raw), clausesLc=splitClauses(fold(raw.toLowerCase()));
   /* A note whose overall tone is unambiguous lends its sign to the clauses that
      carry none — "Very good support. Aware of the aircraft status." is positive
      in both halves, and an instructor reading it would say so. A MIXED note
      lends nothing: its clauses keep their own sign, and the ones that have none
      stay unsigned rather than borrowing from a clause they don't describe. */
-  const noteV=detectValence(String(raw).toLowerCase());
+  const noteV=detectValence(fold(String(raw).toLowerCase()));
   const best={};
   clausesLc.forEach((cl,ci)=>{
     const v=detectValence(cl)||noteV; const sc={};
-    KW.forEach(([k,obs])=>{ if(cl.indexOf(k)>=0) obs.forEach((o,i)=>{ sc[o]=(sc[o]||0)+(i===0?2:1); }); });
+    /* mvp17 — a key written "*mot" must match as a WHOLE WORD. Matching was
+       plain substring, which is harmless for long keys but not for the short
+       French ones: "train" (landing gear) fired on "trainee" and "training",
+       "tache" on "attached", "axe" on "relaxed". Only keys that ask for it are
+       affected, so no existing English key changes behaviour. */
+    KW.forEach(([k,obs])=>{
+      const hit = (k.charAt(0)==="*")
+        ? new RegExp("(?:^|[^a-z0-9])"+k.slice(1).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?:[^a-z0-9]|$)").test(cl)
+        : cl.indexOf(k)>=0;
+      if(hit) obs.forEach((o,i)=>{ sc[o]=(sc[o]||0)+(i===0?2:1); });
+    });
     Object.keys(sc).forEach(o=>{ if(!best[o]||sc[o]>best[o].score) best[o]={score:sc[o],v:v,clause:clausesRaw[ci]||raw}; });
   });
   const ranked=Object.keys(best).sort((a,b)=>best[b].score-best[a].score).slice(0,10);
-  SUG=ranked.map(c=>({code:c,v:best[c].v,clause:best[c].clause}));
+  SUG=ranked.map(c=>({code:c,v:best[c].v,clause:best[c].clause,src:"local"}));
+  /* mvp17 — the local engine always runs and always wins the first word. The
+     refined set is merged on top of it, never in place of it, and only while
+     the note is still the one that was sent. Edit the note and the refinement
+     is dropped, because it no longer describes what is on screen. */
+  SUG_LOCAL=SUG.slice();
+  if(REFINE.note===raw.trim()&&REFINE.items.length) SUG=mergeRefine(SUG,REFINE.items);
+  else if(REFINE.note&&REFINE.note!==raw.trim()){REFINE.note="";REFINE.items=[];setRefineMsg("");}
   if(!SUG.length){box.innerHTML='<span class="small">No match \u2014 try other words, or browse the competencies below. You can still <b>Keep note</b> \u2014 it will come back at the debrief.</span>';renderMoments();return;}
   box.innerHTML='<span class="small" style="width:100%">Suggested (tap to mark with its sign) \u2014 the matching phrase becomes that OB\u2019s note.<br><b>std</b> = your wording says it was done <i>to the standard</i> \u00b7 <b>+</b> = above it \u00b7 <b>\u2212</b> = below \u00b7 <b>?</b> = the wording didn\u2019t say, so tapping just opens the OB and you decide.</span>'
     + SUG.map((s,i)=>{
@@ -877,7 +1031,8 @@ function suggestOBs(){
            mistake this whole redesign exists to remove. */
         const sign=s.v==="+"?"+":s.v==="-"?"\u2212":s.v==="0"?"std":"?";
         const cls=s.v==="+"?"sgp":s.v==="-"?"sgn":s.v==="0"?"sgs":"sgq";
-        return `<span class="sg ${cls}${getCap(s.code)?' sel':''}" onclick="jumpMarkIdx(${i})" title="${s.clause.replace(/"/g,'&quot;')}"><b>${sign}</b> <span class="c">${s.code}</span> ${OBTITLE[s.code]}</span>`;
+        const mark=s.src==="llm"?'<span class="llmdot" title="suggested by the refinement, not by the local vocabulary">\u2022</span>':s.src==="both"?'<span class="llmdot both" title="local and refinement agree">\u2022</span>':"";
+        return `<span class="sg ${cls}${getCap(s.code)?' sel':''}" onclick="jumpMarkIdx(${i})" title="${s.clause.replace(/"/g,'&quot;')}">${mark}<b>${sign}</b> <span class="c">${s.code}</span> ${OBTITLE[s.code]}</span>`;
       }).join("");
 }
 document.getElementById("obsNote").addEventListener("input",suggestOBs);
@@ -962,6 +1117,11 @@ function setTem(comp,v){const t=tid(S.dbT);const g=ensureGrade(t,comp);g.tem=v;g
   computeGrade(t,comp);save();}
 function renderDebriefIfOpen(){const d=document.getElementById("debrief");if(d&&d.classList.contains("on"))renderDebrief();}
 function jumpMarkIdx(i){
+  /* Which of the two routes the instructor actually taps is the only evidence
+     that will settle whether the refinement earns its place. */
+  (function(){const g=SUG[i];if(!g||!Array.isArray(S.refineLog)||!S.refineLog.length)return;
+    const L=S.refineLog[S.refineLog.length-1];
+    if(L.note===(val("obsNote")||"").trim()&&L.picked.indexOf(g.code+":"+g.src)<0){L.picked.push(g.code+":"+g.src);save();}})();
   const s=SUG[i]; if(!s) return;
   capOpen.add(COMPOF[s.code]);
   const note=(s.clause||"").slice(0,140);
@@ -2079,6 +2239,13 @@ const PAYLOAD_MAX = 48000;
 function compactPayload(P) {
   const R = P.report || {};
   P.report = {engine: R.engine || "", labels: R.labels || "ek", at: R.at || "", chosen: R.chosen || {}, notesSel: R.notesSel || {}, edited: R.edited || {}, final: R.final || {}, gen: R.gen || {}};
+  /* mvp17 — the refinement log is evidence, not content: if the payload is
+     tight, the note texts go and the codes stay, because the codes are what
+     answers "which route did he tap". */
+  if (JSON.stringify(P).length > PAYLOAD_MAX && Array.isArray(P.refineLog)) {
+    P.refineLog = P.refineLog.map(function (r) { return {at: r.at, ms: r.ms, local: r.local, llm: r.llm, picked: r.picked, model: r.model, err: r.err, nchars: (r.note || "").length}; });
+    P.refineTrimmed = true;
+  }
   if (JSON.stringify(P).length > PAYLOAD_MAX) { P.report.gen = {}; P.report.genDropped = true; }
   return P;
 }
